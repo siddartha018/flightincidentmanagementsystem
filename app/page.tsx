@@ -74,7 +74,7 @@ export default function Home() {
   useEffect(() => {
     const checkBackendHealth = async () => {
       try {
-        const response = await fetch('http://localhost:3001/health');
+        const response = await fetch('https://fimsbackend.vercel.app/health');
         const data = await response.json();
         setIsBackendReady(data.initialized);
         if (!data.initialized) {
