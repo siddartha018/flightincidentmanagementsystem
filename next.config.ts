@@ -13,7 +13,28 @@ const nextConfig = {
   },
   output: 'standalone',
   images: {
-    domains: ['fimsbackend.vercel.app'],
+    domains: ['fimsbackend.vercel.app', 'fimsbackend-y9tl.vercel.app'],
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+          {
+            key: 'Access-Control-Allow-Methods',
+            value: 'GET, POST, OPTIONS',
+          },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value: 'Content-Type, Accept',
+          },
+        ],
+      },
+    ];
   },
 };
 
