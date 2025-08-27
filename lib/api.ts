@@ -1,4 +1,4 @@
-const API_BASE_URL = 'https://fimsbackend.vercel.app';
+const API_BASE_URL = 'http://localhost:3001';
 
 interface Source {
   content: string;
@@ -60,4 +60,24 @@ export async function queryDocuments(question: string): Promise<QueryResponse> {
     console.error('API request error:', error);
     throw error;
   }
+}
+
+export async function queryCaseDocuments(question: string, caseId: string) {
+  const response = await fetch('/api/query', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      question,
+      caseId,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to query documents');
+  }
+
+  return response.json();
 } 

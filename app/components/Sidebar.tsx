@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, Library, Clock, Settings, ChevronRight,  Plane, Moon, Sun, ChevronDown } from 'lucide-react';
+import { Home, Search, Library, Clock, Settings, ChevronRight,  Plane, Moon, Sun, ChevronDown, FileText, Eye } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
 interface QueryHistory {
@@ -31,6 +31,10 @@ export function Sidebar({ queryHistory, onHistoryItemClick }: SidebarProps) {
     if (path === '/' && pathname === '/') return true;
     if (path === '/library' && pathname === '/library') return true;
     if (path === '/search' && pathname === '/search') return true;
+    if (path === '/investigation' && pathname === '/investigation') return true;
+    if (path === '/investigations' && pathname === '/investigations') return true;
+    if (path === '/create-document' && pathname === '/create-document') return true;
+    if (path === '/image-comparison' && pathname === '/image-comparison') return true;
     return false;
   };
 
@@ -110,6 +114,54 @@ export function Sidebar({ queryHistory, onHistoryItemClick }: SidebarProps) {
           <Library size={18} />
           <span className="text-sm">Library</span>
           {isActive('/library') && <ChevronRight size={14} className="ml-auto" />}
+        </Link>
+        <Link 
+          href="/investigations"
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors w-full text-left ${
+            isActive('/investigations') 
+              ? 'bg-gradient-to-r from-emerald-500/20 to-blue-500/20 text-black dark:text-white' 
+              : 'hover:bg-gray-100 dark:hover:bg-[#2C2D30] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <FileText size={18} />
+          <span className="text-sm">Cases</span>
+          {isActive('/investigations') && <ChevronRight size={14} className="ml-auto" />}
+        </Link>
+        <Link 
+          href="/investigation"
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors w-full text-left ${
+            isActive('/investigation') 
+              ? 'bg-gradient-to-r from-emerald-500/20 to-blue-500/20 text-black dark:text-white' 
+              : 'hover:bg-gray-100 dark:hover:bg-[#2C2D30] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <FileText size={18} />
+          <span className="text-sm">Add Case</span>
+          {isActive('/investigation') && <ChevronRight size={14} className="ml-auto" />}
+        </Link>
+        <Link 
+          href="/create-document"
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors w-full text-left ${
+            isActive('/create-document') 
+              ? 'bg-gradient-to-r from-emerald-500/20 to-blue-500/20 text-black dark:text-white' 
+              : 'hover:bg-gray-100 dark:hover:bg-[#2C2D30] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <FileText size={18} />
+            <span className="text-sm">Create Document</span>
+          {isActive('/create-document') && <ChevronRight size={14} className="ml-auto" />}
+        </Link>
+        <Link 
+          href="/image-comparison"
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors w-full text-left ${
+            isActive('/image-comparison') 
+              ? 'bg-gradient-to-r from-emerald-500/20 to-blue-500/20 text-black dark:text-white' 
+              : 'hover:bg-gray-100 dark:hover:bg-[#2C2D30] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <Eye size={18} />
+            <span className="text-sm">Image Analysis</span>
+          {isActive('/image-comparison') && <ChevronRight size={14} className="ml-auto" />}
         </Link>
       </nav>
 

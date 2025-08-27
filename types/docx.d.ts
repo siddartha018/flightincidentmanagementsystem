@@ -1,5 +1,6 @@
 declare module 'docx' {
   export class Document {
+    sections: any;
     constructor(options: any);
   }
   

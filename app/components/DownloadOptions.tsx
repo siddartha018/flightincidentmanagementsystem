@@ -14,10 +14,11 @@ interface DownloadOptionsProps {
     metadata?: {
       source?: string;
     };
+    publicUrl?: string;
   }>;
 }
 
-export function DownloadOptions({ answer, query, sources }: DownloadOptionsProps) {
+export default function DownloadOptions({ answer, query, sources }: DownloadOptionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [downloading, setDownloading] = useState<'pdf' | 'word' | null>(null);
 
@@ -54,113 +55,222 @@ export function DownloadOptions({ answer, query, sources }: DownloadOptionsProps
     return `flight_response_${truncatedQuery}_${date}.${extension}`;
   };
 
-  const downloadAsPDF = async () => {
-    setDownloading('pdf');
-    try {
-      const doc = new jsPDF();
-      
-      // Add logo-like header
-      doc.setFillColor(20, 180, 140); // Green color
-      doc.rect(0, 0, doc.internal.pageSize.getWidth(), 15, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.text('FLIGHT INCIDENT MANAGEMENT SYSTEM', doc.internal.pageSize.getWidth() / 2, 10, { align: 'center' });
-      
-      // Add title
-      doc.setTextColor(0, 0, 0);
-      doc.setFontSize(18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Flight Incident Analysis Report', 20, 30);
-      
-      // Add date
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Generated on: ${formatDate()}`, 20, 40);
-      
-      // Add query section
-      doc.setDrawColor(200, 200, 200);
-      doc.setFillColor(245, 245, 245);
-      doc.roundedRect(15, 45, doc.internal.pageSize.getWidth() - 30, 30, 3, 3, 'FD');
-      
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(50, 50, 50);
-      doc.text('Query:', 20, 55);
-      doc.setFont('helvetica', 'normal');
-      const queryLines = doc.splitTextToSize(query || 'No query provided', 170);
-      doc.text(queryLines, 20, 62);
-      
-      // Add answer
-      let yPos = 85;
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Response:', 20, yPos);
-      yPos += 8;
-      doc.setFont('helvetica', 'normal');
-      const answerLines = doc.splitTextToSize(answer || 'No response provided', 170);
-      
-      // Check if we need a new page
-      if (yPos + answerLines.length * 6 > 280) {
-        doc.addPage();
-        yPos = 20;
+  const extractHeadings = (text: string) => {
+    // Extract markdown headings for TOC
+    const lines = text.split('\n');
+    const headings: string[] = [];
+    lines.forEach(line => {
+      const h1 = line.match(/^# (.+)/);
+      const h2 = line.match(/^## (.+)/);
+      const h3 = line.match(/^### (.+)/);
+      const h4 = line.match(/^#### (.+)/);
+      if (h1) headings.push(`1. ${h1[1]}`);
+      else if (h2) headings.push(`   - ${h2[1]}`);
+      else if (h3) headings.push(`      - ${h3[1]}`);
+      else if (h4) headings.push(`         - ${h4[1]}`);
+    });
+    return headings.length > 0 ? headings.join('\n') : '';
+  };
+
+  const parseMarkdownToDocx = (markdown: string) => {
+    // Remove special markers and [Service Writing Document]
+    const cleanMarkdown = markdown
+      .replace(/\[TOC_START\]|\[TOC_END\]|\[CONTENT_START\]|\[CONTENT_END\]/g, '')
+      .replace(/^\[Service Writing Document\]\s*/i, '');
+    const lines = cleanMarkdown.split('\n');
+    const docxElements: Paragraph[] = [];
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      // H1
+      if (trimmed.startsWith('# ')) {
+        docxElements.push(new Paragraph({
+          children: [
+            new TextRun({ text: trimmed.slice(2).trim(), bold: true, font: 'Arial', size: 48, allCaps: true })
+          ],
+          heading: HeadingLevel.HEADING_1,
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 200 },
+        }));
+        return;
       }
-      
-      doc.text(answerLines, 20, yPos);
-      yPos += answerLines.length * 6 + 15;
-      
-      // Add sources
-      if (sources && sources.length > 0) {
-        // Check if we need a new page
+      // H2
+      if (trimmed.startsWith('## ')) {
+        docxElements.push(new Paragraph({
+          children: [
+            new TextRun({ text: trimmed.slice(3).trim(), bold: true, font: 'Arial', size: 36 })
+          ],
+          heading: HeadingLevel.HEADING_2,
+          spacing: { after: 100 },
+        }));
+        return;
+      }
+      // H3
+      if (trimmed.startsWith('### ')) {
+        docxElements.push(new Paragraph({
+          children: [
+            new TextRun({ text: trimmed.slice(4).trim(), bold: true, font: 'Arial', size: 28 })
+          ],
+          heading: HeadingLevel.HEADING_3,
+          spacing: { after: 100 },
+        }));
+        return;
+      }
+      // H4
+      if (trimmed.startsWith('#### ')) {
+        docxElements.push(new Paragraph({
+          children: [
+            new TextRun({ text: trimmed.slice(5).trim(), bold: true, font: 'Arial', size: 26 })
+          ],
+          heading: HeadingLevel.HEADING_4,
+          spacing: { after: 100 },
+        }));
+        return;
+      }
+      // Bold subheading in list: - **Heading:** Content or - Heading: Content
+      const boldListMatch = trimmed.match(/^\-\s*(?:\*\*([A-Za-z0-9 .,'()\/-]+)\*\*|([A-Za-z0-9 .,'()\/-]+)):\s*(.*)/);
+      if (boldListMatch) {
+        const heading = boldListMatch[1] || boldListMatch[2];
+        const rest = boldListMatch[3];
+        docxElements.push(new Paragraph({
+          children: [
+            new TextRun({ text: `${heading}:`, bold: true, font: 'Arial', size: 24 }),
+            new TextRun({ text: ` ${rest}`, font: 'Arial', size: 24 })
+          ],
+          spacing: { after: 100 },
+        }));
+        return;
+      }
+      // Bullet list
+      if (trimmed.startsWith('- ')) {
+        docxElements.push(new Paragraph({
+          children: [
+            new TextRun({ text: trimmed.slice(2), font: 'Arial', size: 24 })
+          ],
+          bullet: { level: 0 },
+          spacing: { after: 100 },
+        }));
+        return;
+      }
+      // Regular paragraph
+      docxElements.push(new Paragraph({
+        children: [
+          new TextRun({ text: trimmed, font: 'Arial', size: 24 })
+        ],
+        spacing: { after: 100 },
+      }));
+    });
+    return docxElements;
+  };
+
+  const downloadAsPDF = async () => {
+    try {
+      setDownloading('pdf');
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 20;
+      const maxWidth = pageWidth - 2 * margin;
+
+      // Add header
+      doc.setFont('Arial', 'bold');
+      doc.setFontSize(16);
+      doc.text('Flight Incident Report', margin, 20);
+      doc.setFont('Arial', 'normal');
+      doc.setFontSize(12);
+      doc.text(`Generated on: ${formatDate()}`, margin, 30);
+
+      // Add query
+      doc.setFont('Arial', 'bold');
+      doc.text('Query:', margin, 45);
+      doc.setFont('Arial', 'normal');
+      const queryLines = doc.splitTextToSize(query, maxWidth);
+      doc.text(queryLines, margin, 55);
+
+      // Always generate TOC from headings
+      const toc = extractHeadings(answer);
+      let yPos = 70;
+      if (toc) {
+        doc.setFont('Arial', 'bold');
+        doc.text('Table of Contents:', margin, yPos);
+        yPos += 10;
+        doc.setFont('Arial', 'normal');
+        toc.split('\n').forEach(line => {
+          if (yPos > 250) {
+            doc.addPage();
+            yPos = 20;
+          }
+          const trimmedLine = line.trim();
+          if (trimmedLine) {
+            doc.text(trimmedLine, margin, yPos);
+            yPos += 7;
+          }
+        });
+        yPos += 20;
+      }
+
+      // Add content
+      doc.setFont('Arial', 'bold');
+      doc.text('Response:', margin, yPos);
+      yPos += 10;
+      doc.setFont('Arial', 'normal');
+      answer.split('\n').forEach(line => {
+        const trimmedLine = line.trim();
+        if (!trimmedLine) return;
+        if (yPos > 250) {
+          doc.addPage();
+          yPos = 20;
+        }
+        if (trimmedLine.startsWith('•')) {
+          const bulletContent = trimmedLine.substring(1).trim();
+          const bulletLines = doc.splitTextToSize(bulletContent, maxWidth - 10);
+          doc.text('•', margin, yPos);
+          doc.text(bulletLines, margin + 10, yPos);
+          yPos += bulletLines.length * 7;
+        } else {
+          const contentLines = doc.splitTextToSize(trimmedLine, maxWidth);
+          doc.text(contentLines, margin, yPos);
+          yPos += contentLines.length * 7;
+        }
+        yPos += 5;
+      });
+
+      // Add sources (case-chat style)
+      const validSources = sources && sources.filter((s): s is typeof s & { metadata: { source: string } } => !!s.metadata && !!s.metadata.source);
+      if (validSources && validSources.length > 0) {
         if (yPos > 240) {
           doc.addPage();
           yPos = 20;
         }
-        
-        // Add sources header
-        doc.setFillColor(240, 240, 240);
-        doc.rect(15, yPos - 5, doc.internal.pageSize.getWidth() - 30, 10, 'F');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(12);
-        doc.text('Sources:', 20, yPos);
-        yPos += 12;
-        
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        
-        sources.forEach((source, index) => {
-          // Check if we need a new page
+        doc.setFont('Arial', 'bold');
+        doc.text('Sources:', margin, yPos);
+        yPos += 10;
+        doc.setFont('Arial', 'normal');
+        validSources.forEach((source, index) => {
           if (yPos > 280) {
             doc.addPage();
             yPos = 20;
           }
-          
-          const sourceText = `${index + 1}. ${source.metadata?.source || 'Unknown Source'}`;
-          const sourceLines = doc.splitTextToSize(sourceText, 170);
-          doc.text(sourceLines, 20, yPos);
-          yPos += sourceLines.length * 5 + 5;
+          let sourceText = `${index + 1}. ${source.metadata.source}`;
+          doc.text(sourceText, margin, yPos);
+          yPos += 7;
+          if (source.page_content) {
+            const previewLines = doc.splitTextToSize(source.page_content, maxWidth - 10);
+            doc.text(previewLines, margin + 10, yPos);
+            yPos += previewLines.length * 7;
+          }
+          yPos += 3;
         });
       }
-      
-      // Add footer to all pages
+
+      // Add page numbers
       const pageCount = doc.internal.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
-        doc.setFontSize(8);
-        doc.setTextColor(100, 100, 100);
-        doc.text(
-          'Flight Incident Management System - Generated Report',
-          doc.internal.pageSize.getWidth() / 2,
-          doc.internal.pageSize.getHeight() - 10,
-          { align: 'center' }
-        );
-        doc.text(
-          `Page ${i} of ${pageCount}`,
-          doc.internal.pageSize.getWidth() - 20,
-          doc.internal.pageSize.getHeight() - 10
-        );
+        doc.setFont('Arial', 'normal');
+        doc.setFontSize(10);
+        doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin - 20, doc.internal.pageSize.getHeight() - 10);
       }
-      
+
       doc.save(generateFileName('pdf'));
     } catch (error) {
       console.error('Error generating PDF:', error);
@@ -171,99 +281,125 @@ export function DownloadOptions({ answer, query, sources }: DownloadOptionsProps
   };
 
   const downloadAsWord = async () => {
-    setDownloading('word');
     try {
+      setDownloading('word');
+      const toc = extractHeadings(answer);
+      // Create document with all content in one section
       const doc = new Document({
-        sections: [
-          {
-            properties: {},
-            children: [
-              new Paragraph({
-                text: 'Flight Incident Analysis Report',
-                heading: HeadingLevel.HEADING_1,
-                alignment: AlignmentType.CENTER,
-              }),
-              new Paragraph({
-                text: `Generated on: ${formatDate()}`,
-                alignment: AlignmentType.RIGHT,
-              }),
-              new Paragraph({}),
+        sections: [{
+          properties: {},
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: 'Flight Incident Report',
+                  bold: true,
+                  font: 'Arial',
+                  size: 24,
+                }),
+              ],
+              spacing: { after: 200 },
+            }),
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: `Generated on: ${formatDate()}`,
+                  font: 'Arial',
+                  size: 24,
+                }),
+              ],
+              spacing: { after: 200 },
+            }),
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: 'Query:',
+                  bold: true,
+                  font: 'Arial',
+                  size: 24,
+                }),
+              ],
+              spacing: { after: 100 },
+            }),
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: query,
+                  font: 'Arial',
+                  size: 24,
+                }),
+              ],
+              spacing: { after: 200 },
+            }),
+            // TOC
+            ...(toc ? [
               new Paragraph({
                 children: [
                   new TextRun({
-                    text: 'Query:',
+                    text: 'Table of Contents:',
                     bold: true,
-                    size: 28,
+                    font: 'Arial',
+                    size: 24,
                   }),
                 ],
-                heading: HeadingLevel.HEADING_2,
+                spacing: { after: 100 },
               }),
-              new Paragraph({
-                text: query || 'No query provided',
-                style: 'wellSpaced',
-              }),
-              new Paragraph({}),
-              new Paragraph({
-                children: [
-                  new TextRun({
-                    text: 'Response:',
-                    bold: true,
-                    size: 28,
-                  }),
-                ],
-                heading: HeadingLevel.HEADING_2,
-              }),
-              new Paragraph({
-                text: answer || 'No response provided',
-                style: 'wellSpaced',
-              }),
-              new Paragraph({}),
-              ...(sources && sources.length > 0
-                ? [
-                    new Paragraph({
-                      children: [
-                        new TextRun({
-                          text: 'Sources:',
-                          bold: true,
-                          size: 28,
-                        }),
-                      ],
-                      heading: HeadingLevel.HEADING_2,
+              ...toc.split('\n').map(line => {
+                const trimmedLine = line.trim();
+                if (!trimmedLine) return null;
+                return new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: trimmedLine,
+                      font: 'Arial',
+                      size: 24,
                     }),
-                    ...sources.map(
-                      (source, index) =>
-                        new Paragraph({
-                          text: `${index + 1}. ${source.metadata?.source || 'Unknown Source'}`,
-                          bullet: {
-                            level: 0,
-                          },
-                        })
-                    ),
-                  ]
-                : []),
-            ],
-          },
-        ],
-        styles: {
-          paragraphStyles: [
-            {
-              id: 'wellSpaced',
-              name: 'Well Spaced',
-              run: {
-                size: 24,
-              },
-              paragraph: {
-                spacing: {
-                  line: 360,
-                },
-              },
-            },
+                  ],
+                  spacing: { after: 100 },
+                });
+              }).filter(Boolean),
+              new Paragraph({ spacing: { after: 200 } }),
+            ] : []),
+            // Response (parsed markdown)
+            ...parseMarkdownToDocx(answer),
+            // Sources (case-chat style)
+            ...(sources && sources.filter((s): s is typeof s & { metadata: { source: string } } => !!s.metadata && !!s.metadata.source).length > 0 ? [
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: 'Sources:',
+                    bold: true,
+                    font: 'Arial',
+                    size: 24,
+                  }),
+                ],
+                spacing: { after: 100 },
+              }),
+              ...sources.filter((source): source is typeof source & { metadata: { source: string } } => !!source.metadata && !!source.metadata.source).map((source, index) =>
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: `${index + 1}. ${source.metadata.source}`,
+                      font: 'Arial',
+                      size: 24,
+                    }),
+                    ...(source.page_content ? [
+                      new TextRun({
+                        text: `\nPreview: ${source.page_content.substring(0, 120)}...`,
+                        font: 'Arial',
+                        size: 20,
+                      })
+                    ] : [])
+                  ],
+                  spacing: { after: 100 },
+                })
+              ),
+            ] : []),
           ],
-        },
+        }],
       });
-
-      const blob = await Packer.toBlob(doc);
-      saveAs(blob, generateFileName('docx'));
+      const buffer = await Packer.toBlob(doc);
+      saveAs(buffer, generateFileName('docx'));
     } catch (error) {
       console.error('Error generating Word document:', error);
     } finally {
@@ -273,7 +409,7 @@ export function DownloadOptions({ answer, query, sources }: DownloadOptionsProps
   };
 
   return (
-    <div className="relative inline-block download-options">
+    <div className="download-options relative">
       <button
         onClick={(e) => {
           e.stopPropagation();
@@ -287,7 +423,7 @@ export function DownloadOptions({ answer, query, sources }: DownloadOptionsProps
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#2C2D30] rounded-lg shadow-lg border border-gray-200 dark:border-[#3A3B3E] z-10">
+        <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#2C2D30] rounded-lg shadow-lg border border-gray-200 dark:border-[#3A3B3E] z-50">
           <div className="p-2 space-y-1">
             <button
               onClick={downloadAsPDF}

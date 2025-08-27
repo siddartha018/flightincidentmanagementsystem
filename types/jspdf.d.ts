@@ -1,5 +1,8 @@
 declare module 'jspdf' {
   export class jsPDF {
+    circle(arg0: number, arg1: number, arg2: number, arg3: string) {
+      throw new Error('Method not implemented.');
+    }
     constructor(options?: any);
     
     // Page methods
