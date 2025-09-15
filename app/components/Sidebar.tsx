@@ -124,7 +124,7 @@ export function Sidebar({ queryHistory, onHistoryItemClick }: SidebarProps) {
           }`}
         >
           <FileText size={18} />
-          <span className="text-sm">Cases</span>
+          <span className="text-sm">Enquiries</span>
           {isActive('/investigations') && <ChevronRight size={14} className="ml-auto" />}
         </Link>
         <Link 
@@ -136,7 +136,7 @@ export function Sidebar({ queryHistory, onHistoryItemClick }: SidebarProps) {
           }`}
         >
           <FileText size={18} />
-          <span className="text-sm">Add Case</span>
+          <span className="text-sm">Add Enquiry</span>
           {isActive('/investigation') && <ChevronRight size={14} className="ml-auto" />}
         </Link>
         <Link 

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { getAllCases, createCase, deleteCase } from '@/lib/caseStorage';
 import { Case } from '@/lib/types';
-import { Plus, Trash2, ArrowRight, Loader2 } from 'lucide-react';
+import { Trash2, ArrowRight, Loader2 } from 'lucide-react';
 import { Sidebar } from '@/app/components/Sidebar';
 
 export default function InvestigationsPage() {
@@ -214,7 +214,7 @@ export default function InvestigationsPage() {
               <DialogHeader>
                 <DialogTitle>Delete Case</DialogTitle>
                 <DialogDescription>
-                  Are you sure you want to delete the case "{caseToDelete?.name}"? This action cannot be undone.
+                  Are you sure you want to delete the case &quot;{caseToDelete?.name}&quot;? This action cannot be undone.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>

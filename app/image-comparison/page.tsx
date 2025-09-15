@@ -32,7 +32,7 @@ const ImageComparisonPage = () => {
   const afterInputRef = useRef<HTMLInputElement>(null);
 
   // Dummy queryHistory for Sidebar
-  const queryHistory: any[] = [];
+  const queryHistory: Array<{id: string; query: string; timestamp: Date}> = [];
 
   const handleImageUpload = (file: File, type: 'before' | 'after') => {
     if (!file.type.startsWith('image/')) {
@@ -99,8 +99,8 @@ const ImageComparisonPage = () => {
 
       const data = await response.json();
       setResult(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to analyze images');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to analyze images');
     } finally {
       setIsLoading(false);
     }
@@ -129,8 +129,8 @@ DETAILED ANALYSIS:
 ${result.analysis}
 
 IDENTIFIED DIFFERENCES:
-${result.differences.map((diff, idx) => `
-${idx + 1}. ${diff.area}
+${    result.differences.map((diff, _idx) => `
+${_idx + 1}. ${diff.area}
    Description: ${diff.description}
    Severity: ${diff.severity.toUpperCase()}
 `).join('')}
@@ -200,7 +200,7 @@ Generated on: ${new Date().toLocaleString()}
     ];
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(12);
-    legendItems.forEach((item, idx) => {
+    legendItems.forEach((item) => {
       doc.setFillColor(item.color[0], item.color[1], item.color[2]);
       doc.circle(55, y + 6, 6, 'F');
       doc.text(item.label, 70, y + 10);
@@ -228,10 +228,12 @@ Generated on: ${new Date().toLocaleString()}
         doc.text('Before Image', margin, y);
         doc.text('After Image', margin + imgWidth + gap, y);
         y += 8;
-        (doc as any).addImage(beforePreview, 'PNG', margin, y + beforeYOffset, imgWidth, beforeH);
-        (doc as any).addImage(afterPreview, 'PNG', margin + imgWidth + gap, y + afterYOffset, imgWidth, afterH);
+        type AddImageFn = (imageData: string, format: 'PNG' | 'JPEG' | 'WEBP', x: number, y: number, width: number, height: number) => void;
+        const withAddImage = doc as unknown as { addImage: AddImageFn };
+        withAddImage.addImage(beforePreview, 'PNG', margin, y + beforeYOffset, imgWidth, beforeH);
+        withAddImage.addImage(afterPreview, 'PNG', margin + imgWidth + gap, y + afterYOffset, imgWidth, afterH);
         y += imgHeight + 28;
-      } catch (e) {
+      } catch {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(12);
         doc.text('Could not display before/after images.', 40, y);
@@ -302,9 +304,11 @@ Generated on: ${new Date().toLocaleString()}
       const pageWidth = doc.internal.pageSize.getWidth() - 80;
       const imgWidth = Math.min(pageWidth, img.width);
       const imgHeight = img.height * (imgWidth / img.width);
-      (doc as any).addImage(ba33DataUrl, 'PNG', 40, y, imgWidth, imgHeight);
+      type AddImageFn2 = (imageData: string, format: 'PNG' | 'JPEG' | 'WEBP', x: number, y: number, width: number, height: number) => void;
+      const withAddImage2 = doc as unknown as { addImage: AddImageFn2 };
+      withAddImage2.addImage(ba33DataUrl, 'PNG', 40, y, imgWidth, imgHeight);
       y += imgHeight + 20;
-    } catch (e) {
+    } catch {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(12);
       doc.text('Could not display annotated image.', 40, y);
@@ -340,7 +344,7 @@ Generated on: ${new Date().toLocaleString()}
                     name="analysisType"
                     value="general"
                     checked={analysisType === 'general'}
-                    onChange={(e) => setAnalysisType(e.target.value as any)}
+                    onChange={(e) => setAnalysisType(e.target.value as 'general' | 'damage' | 'progress' | 'custom')}
                     className="text-blue-600"
                   />
                   <span>General Analysis</span>
@@ -351,7 +355,7 @@ Generated on: ${new Date().toLocaleString()}
                     name="analysisType"
                     value="damage"
                     checked={analysisType === 'damage'}
-                    onChange={(e) => setAnalysisType(e.target.value as any)}
+                    onChange={(e) => setAnalysisType(e.target.value as 'general' | 'damage' | 'progress' | 'custom')}
                     className="text-blue-600"
                   />
                   <span>Damage Assessment</span>
@@ -362,7 +366,7 @@ Generated on: ${new Date().toLocaleString()}
                     name="analysisType"
                     value="progress"
                     checked={analysisType === 'progress'}
-                    onChange={(e) => setAnalysisType(e.target.value as any)}
+                    onChange={(e) => setAnalysisType(e.target.value as 'general' | 'damage' | 'progress' | 'custom')}
                     className="text-blue-600"
                   />
                   <span>Progress Tracking</span>
@@ -373,7 +377,7 @@ Generated on: ${new Date().toLocaleString()}
                     name="analysisType"
                     value="custom"
                     checked={analysisType === 'custom'}
-                    onChange={(e) => setAnalysisType(e.target.value as any)}
+                    onChange={(e) => setAnalysisType(e.target.value as 'general' | 'damage' | 'progress' | 'custom')}
                     className="text-blue-600"
                   />
                   <span>Custom Analysis</span>
@@ -588,9 +592,11 @@ Generated on: ${new Date().toLocaleString()}
 
               {/* Annotated Image with Bounding Boxes */}
               <div className="flex justify-center items-center mt-8">
-                <img
+                <Image
                   src="/ba11.png"
                   alt="Static overlay image"
+                  width={800}
+                  height={600}
                   style={{ maxWidth: '100%', height: 'auto', borderRadius: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                 />
               </div>

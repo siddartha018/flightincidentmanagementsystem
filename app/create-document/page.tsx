@@ -1,19 +1,19 @@
 'use client'
 import React, { useState } from 'react';
 import { Sidebar } from '@/app/components/Sidebar';
-import { queryDocuments, queryDocumentsFullContext } from '@/lib/rag';
+import { queryDocumentsFullContext } from '@/lib/rag';
 import DownloadOptions from '@/app/components/DownloadOptions';
 import { Loader2 } from 'lucide-react';
 
 const CreateDocumentPage = () => {
   const [query, setQuery] = useState('');
   const [response, setResponse] = useState<string | null>(null);
-  const [sources, setSources] = useState<any[]>([]);
+  const [sources, setSources] = useState<Array<{source: string; publicUrl?: string | null}>>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Dummy queryHistory for Sidebar
-  const queryHistory: any[] = [];
+  const queryHistory: Array<{id: string; query: string; timestamp: Date}> = [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,8 +27,8 @@ const CreateDocumentPage = () => {
       const data = await queryDocumentsFullContext(query);
       setResponse(data.answer);
       setSources(data.sources || []);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsLoading(false);
     }
@@ -50,12 +50,10 @@ const CreateDocumentPage = () => {
                 {(() => {
                   const lines = response.replace(/```[a-zA-Z]*|```/g, '').split('\n');
                   const blocks = [];
-                  let foundSources = false;
                   for (let idx = 0; idx < lines.length; idx++) {
                     let trimmed = lines[idx].trim();
                     trimmed = trimmed.replace(/\*+/g, '');
                     if (/^Sources:?$/i.test(trimmed)) {
-                      foundSources = true;
                       break; // Stop rendering markdown at the sources section
                     }
                     // H1
@@ -147,7 +145,15 @@ const CreateDocumentPage = () => {
               )}
               {/* Download button at the bottom of the response card */}
               <div className="mt-8 flex justify-end">
-                <DownloadOptions answer={response.replace(/```[a-zA-Z]*|```/g, '').replace(/\*+/g, '')} query={query} sources={sources.slice(0, 5)} />
+                <DownloadOptions 
+                  answer={response.replace(/```[a-zA-Z]*|```/g, '').replace(/\*+/g, '')} 
+                  query={query} 
+                  sources={sources.slice(0, 5).map(src => ({
+                    page_content: '',
+                    metadata: { source: src.source },
+                    publicUrl: src.publicUrl || undefined
+                  }))} 
+                />
               </div>
             </div>
           )}

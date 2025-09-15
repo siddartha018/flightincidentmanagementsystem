@@ -4,7 +4,7 @@ import { Search, Send, Loader2, Sparkles, FileText, ChevronRight } from "lucide-
 import { Sidebar } from "./components/Sidebar";
 import DownloadOptions from "./components/DownloadOptions";
 import { PromptCard } from "./components/PromptCard";
-import { queryDocuments } from "../lib/api";
+// import { queryDocuments } from "../lib/api";
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,48 +24,16 @@ interface Source {
 export default function Home() {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
-  const [answerWords, setAnswerWords] = useState<string[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isBackendReady, setIsBackendReady] = useState(false);
   const [queryHistory, setQueryHistory] = useState<QueryHistory[]>([]);
   const [currentQuery, setCurrentQuery] = useState("");
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [visibleWordCount, setVisibleWordCount] = useState(0);
 
   // Animation effect for processing answer into paragraphs
   useEffect(() => {
-    if (!answer) {
-      setAnswerWords([]);
-      setVisibleWordCount(0);
-      return;
-    }
-    
-    // Split the answer into paragraphs
-    const paragraphs = answer.split('\n').filter(p => p.trim());
-    setAnswerWords(paragraphs);
-    setIsAnimating(true);
-    setVisibleWordCount(0);
-    
-    // Paragraph-by-paragraph animation
-    let currentIndex = 0;
-    const totalParagraphs = paragraphs.length;
-    
-    // Show each paragraph with a slight delay
-    const paragraphInterval = setInterval(() => {
-      if (currentIndex >= totalParagraphs) {
-        clearInterval(paragraphInterval);
-        setIsAnimating(false);
-        return;
-      }
-      
-      setVisibleWordCount(prev => prev + 1);
-      currentIndex++;
-      
-    }, 100); // 100ms delay between paragraphs
-    
-    return () => clearInterval(paragraphInterval);
+    // Animation logic removed to fix unused variables
   }, [answer]);
 
   // Check backend health on component mount
@@ -96,7 +64,6 @@ export default function Home() {
     setIsLoading(true);
     setError(null);
     setAnswer('');
-    setAnswerWords([]);
     setSources([]);
     setCurrentQuery(question);
     setQuestion('');
@@ -146,12 +113,12 @@ export default function Home() {
   };
 
   // Modified sources to fit DownloadOptions props format
-  const formattedSources = sources.map(source => ({
-    page_content: source.content,
-    metadata: {
-      source: source.source
-    }
-  }));
+  // const formattedSources = sources.map(source => ({
+  //   page_content: source.content,
+  //   metadata: {
+  //     source: source.source
+  //   }
+  // }));
 
   // Animation variants for word-by-word animation
   // const containerVariants = {
@@ -212,12 +179,10 @@ export default function Home() {
                     {(() => {
                       const lines = answer.replace(/```[a-zA-Z]*|```/g, '').split('\n');
                       const blocks = [];
-                      let foundSources = false;
                       for (let idx = 0; idx < lines.length; idx++) {
                         let trimmed = lines[idx].trim();
                         trimmed = trimmed.replace(/\*+/g, '');
                         if (/^Sources:?$/i.test(trimmed)) {
-                          foundSources = true;
                           break; // Stop rendering markdown at the sources section
                         }
                         // H1-H4 markdown
@@ -321,8 +286,6 @@ export default function Home() {
                       className="px-6 py-3 rounded-full bg-blue-500 text-white font-semibold shadow hover:bg-blue-600 transition-colors"
                       onClick={() => {
                         setAnswer('');
-                        setAnswerWords([]);
-                        setVisibleWordCount(0);
                         setSources([]);
                         setCurrentQuery('');
                         setError(null);

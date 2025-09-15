@@ -44,17 +44,17 @@ export default function PineconeCasePage() {
       formData.append('caseId', newCase.id);
       
       // Add documents
-      documents.forEach((file, index) => {
+      documents.forEach((file) => {
         formData.append('documents', file);
       });
       
       // Add audio files
-      audioFiles.forEach((file, index) => {
+      audioFiles.forEach((file) => {
         formData.append('audioFiles', file);
       });
       
       // Add video files
-      videoFiles.forEach((file, index) => {
+      videoFiles.forEach((file) => {
         formData.append('videoFiles', file);
       });
 
@@ -68,7 +68,7 @@ export default function PineconeCasePage() {
         throw new Error('Failed to upload files');
       }
 
-      const data = await response.json();
+      // const data = await response.json();
       
       // Redirect to the case chat page
       router.push(`/pinecone-chat/${newCase.id}`);

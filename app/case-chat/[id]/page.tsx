@@ -1,24 +1,20 @@
 'use client'
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Sidebar } from '@/app/components/Sidebar';
-import { queryDocuments, queryDocumentsFullContext } from '@/lib/rag';
 import DownloadOptions from '@/app/components/DownloadOptions';
-import { Loader2, Send, Lightbulb } from 'lucide-react';
+import { Loader2, Lightbulb } from 'lucide-react';
 
 const CreateDocumentPage = () => {
   const [query, setQuery] = useState('');
   const [response, setResponse] = useState<string | null>(null);
-  const [sources, setSources] = useState<any[]>([]);
+  const [sources, setSources] = useState<Array<{source: string; publicUrl?: string | null}>>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [think, setThink] = useState('');
-  const [thinkSteps, setThinkSteps] = useState<any[]>([]);
-  const [showAllThink, setShowAllThink] = useState(false);
   const [lastQuery, setLastQuery] = useState('');
   const [showReasoning, setShowReasoning] = useState(false);
 
   // Dummy queryHistory for Sidebar
-  const queryHistory: any[] = [];
+  const queryHistory: Array<{id: string; query: string; timestamp: Date}> = [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +23,6 @@ const CreateDocumentPage = () => {
     setError(null);
     setResponse(null);
     setSources([]);
-    setThink('');
     setShowReasoning(true);
     setLastQuery(query);
     // Streaming logic for /api/stream-chat-think
@@ -40,35 +35,31 @@ const CreateDocumentPage = () => {
       if (!res.body) throw new Error('No response body');
       const reader = res.body.getReader();
       let answer = '';
-      let thinkVal = '';
-      let sources: any[] = [];
+      let sources: Array<{source: string; publicUrl?: string | null}> = [];
       let done = false;
-      let decoder = new TextDecoder();
+      const decoder = new TextDecoder();
       let buffer = '';
       while (!done) {
         const { value, done: streamDone } = await reader.read();
         if (streamDone) break;
         buffer += decoder.decode(value, { stream: true });
-        let lines = buffer.split('\n');
+        const lines = buffer.split('\n');
         buffer = lines.pop()!;
         for (const line of lines) {
           if (!line.trim()) continue;
-          let chunk;
-          try { chunk = JSON.parse(line); } catch { continue; }
+          interface StreamChunk {
+            type: 'answer' | 'think' | 'done' | 'error';
+            content?: string;
+            answer?: string;
+            sources?: Array<{ source: string; publicUrl?: string | null }>;
+          }
+          let chunk: StreamChunk;
+          try { chunk = JSON.parse(line) as StreamChunk; } catch { continue; }
           if (chunk.type === 'answer') {
             answer += chunk.content;
             setResponse(answer);
           } else if (chunk.type === 'think') {
-            thinkVal += chunk.content;
-            setThink(thinkVal);
-            // Try to parse as JSON and accumulate steps
-            try {
-              const parsed = JSON.parse(chunk.content);
-              setThinkSteps(prev => [...prev, parsed]);
-            } catch {
-              // If not JSON, just append as string
-              setThinkSteps(prev => [...prev, chunk.content]);
-            }
+            // ignore think tokens in UI, kept for potential future use
           } else if (chunk.type === 'done') {
             answer = chunk.answer || answer;
             sources = chunk.sources || [];
@@ -81,8 +72,8 @@ const CreateDocumentPage = () => {
           }
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'Streaming error');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Streaming error');
     } finally {
       setIsLoading(false);
       setQuery('');
@@ -143,12 +134,10 @@ const CreateDocumentPage = () => {
                     .replace(/<think>[\s\S]*?<\/think>/g, '')
                     .split('\n');
                   const blocks = [];
-                  let foundSources = false;
                   for (let idx = 0; idx < lines.length; idx++) {
                     let trimmed = lines[idx].trim();
                     trimmed = trimmed.replace(/\*+/g, '');
                     if (/^Sources:?$/i.test(trimmed)) {
-                      foundSources = true;
                       break; // Stop rendering markdown at the sources section
                     }
                     // H1
@@ -248,7 +237,11 @@ const CreateDocumentPage = () => {
                     .replace(/<think>|<\/think>/g, '') // Remove only the tags, keep the content
                   } 
                   query={lastQuery} 
-                  sources={sources.slice(0, 5)} 
+                  sources={sources.slice(0, 5).map(src => ({
+                    page_content: '',
+                    metadata: { source: src.source },
+                    publicUrl: src.publicUrl || undefined
+                  }))} 
                 />
               </div>
             </div>

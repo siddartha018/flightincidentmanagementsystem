@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Upload, FileText, Mic, Video, Plus } from 'lucide-react';
+import { FileText, Mic, Video } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Sidebar } from '@/app/components/Sidebar';
@@ -12,7 +12,6 @@ export default function InvestigationPage() {
   const [audioFiles, setAudioFiles] = useState<File[]>([]);
   const [videoFiles, setVideoFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const handleDocumentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -107,7 +106,7 @@ export default function InvestigationPage() {
       router.push(`/case-chat/${caseData.id}`);
     } catch (error) {
       console.error('Error creating investigation case:', error);
-      setError(error instanceof Error ? error.message : 'An error occurred');
+      // Handle error appropriately
     } finally {
       setIsSubmitting(false);
     }
@@ -118,13 +117,13 @@ export default function InvestigationPage() {
       <Sidebar queryHistory={[]} onHistoryItemClick={() => {}} />
       <div className="flex-1 min-h-screen bg-white dark:bg-[#1A1B1E] p-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl font-bold mb-8 text-black dark:text-white">Create New Investigation Case</h1>
+          <h1 className="text-3xl font-bold mb-8 text-black dark:text-white">Create New Enquiry</h1>
           
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Case Name Input */}
             <div className="space-y-2">
               <label htmlFor="caseName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Case Name
+                Enquiry Name
               </label>
               <input
                 type="text"
@@ -257,7 +256,7 @@ export default function InvestigationPage() {
                 disabled={isSubmitting}
                 className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? 'Creating Case...' : 'Create Investigation Case'}
+                {isSubmitting ? 'Creating Case...' : 'Create Enquiry'}
               </button>
             </div>
           </form>

@@ -250,7 +250,7 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
             doc.addPage();
             yPos = 20;
           }
-          let sourceText = `${index + 1}. ${source.metadata.source}`;
+          const sourceText = `${index + 1}. ${source.metadata.source}`;
           doc.text(sourceText, margin, yPos);
           yPos += 7;
           if (source.page_content) {
