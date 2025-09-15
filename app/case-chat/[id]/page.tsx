@@ -27,7 +27,7 @@ const CreateDocumentPage = () => {
     setLastQuery(query);
     // Streaming logic for /api/stream-chat-think
     try {
-      const res = await fetch('http://localhost:3001/api/stream-chat-think', {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/stream-chat-think`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: query }),

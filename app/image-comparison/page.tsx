@@ -88,7 +88,7 @@ const ImageComparisonPage = () => {
         formData.append('customPrompt', customPrompt);
       }
 
-      const response = await fetch('http://localhost:3001/api/compare-images', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/compare-images`, {
         method: 'POST',
         body: formData,
       });

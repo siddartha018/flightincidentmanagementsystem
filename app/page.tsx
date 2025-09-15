@@ -40,7 +40,7 @@ export default function Home() {
   useEffect(() => {
     const checkBackendHealth = async () => {
       try {
-        const response = await fetch('http://localhost:3001/health');
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/health`);
         const data = await response.json();
         setIsBackendReady(data.initialized);
         if (!data.initialized) {
@@ -409,7 +409,7 @@ export default function Home() {
                             <h3 className="font-medium text-gray-900 dark:text-white">{source.source}</h3>
                             {source.publicUrl && (
                               <a 
-                                href={`http://localhost:3001${source.publicUrl}`} 
+                                href={`${process.env.NEXT_PUBLIC_API_URL || ''}${source.publicUrl}`} 
                                 target="_blank" 
                                 rel="noopener noreferrer"
                                 className="text-sm text-blue-500 hover:underline ml-auto"

@@ -75,7 +75,7 @@ export default function InvestigationPage() {
         formData.append('videoFiles', file);
       });
 
-      const response = await fetch('http://localhost:3001/api/investigation', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/investigation`, {
         method: 'POST',
         body: formData,
       });
