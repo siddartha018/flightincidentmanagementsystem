@@ -55,8 +55,19 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
     return `flight_response_${truncatedQuery}_${date}.${extension}`;
   };
 
-  const extractHeadings = (text: string) => {
-    // Extract markdown headings for TOC
+  const extractBlocks = (text: string) => {
+    const input = text || '';
+    const tocMatch = input.match(/\[TOC_START\]([\s\S]*?)\[TOC_END\]/i);
+    const contentMatch = input.match(/\[CONTENT_START\]([\s\S]*?)\[CONTENT_END\]/i);
+    const toc = tocMatch ? tocMatch[1].trim() : '';
+    const content = contentMatch ? contentMatch[1].trim() : input
+      .replace(/\[TOC_START\]([\s\S]*?)\[TOC_END\]/ig, '')
+      .replace(/^\[Service Writing Document\]\s*/i, '')
+      .trim();
+    return { toc, content };
+  };
+
+  const fallbackExtractHeadings = (text: string) => {
     const lines = text.split('\n');
     const headings: string[] = [];
     lines.forEach(line => {
@@ -73,8 +84,9 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
   };
 
   const parseMarkdownToDocx = (markdown: string) => {
-    // Remove special markers and [Service Writing Document]
-    const cleanMarkdown = markdown
+    // Use only content portion for DOCX body
+    const { content } = extractBlocks(markdown);
+    const cleanMarkdown = (content || markdown)
       .replace(/\[TOC_START\]|\[TOC_END\]|\[CONTENT_START\]|\[CONTENT_END\]/g, '')
       .replace(/^\[Service Writing Document\]\s*/i, '');
     const lines = cleanMarkdown.split('\n');
@@ -186,15 +198,16 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
       const queryLines = doc.splitTextToSize(query, maxWidth);
       doc.text(queryLines, margin, 55);
 
-      // Always generate TOC from headings
-      const toc = extractHeadings(answer);
+      // Prefer explicit TOC block if present, else derive from headings
+      const { toc, content } = extractBlocks(answer);
+      const derivedToc = toc || fallbackExtractHeadings(content);
       let yPos = 70;
-      if (toc) {
+      if (derivedToc) {
         doc.setFont('Arial', 'bold');
         doc.text('Table of Contents:', margin, yPos);
         yPos += 10;
         doc.setFont('Arial', 'normal');
-        toc.split('\n').forEach(line => {
+        derivedToc.split('\n').forEach(line => {
           if (yPos > 250) {
             doc.addPage();
             yPos = 20;
@@ -213,7 +226,7 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
       doc.text('Response:', margin, yPos);
       yPos += 10;
       doc.setFont('Arial', 'normal');
-      answer.split('\n').forEach(line => {
+      (content || answer).split('\n').forEach(line => {
         const trimmedLine = line.trim();
         if (!trimmedLine) return;
         if (yPos > 250) {
@@ -283,7 +296,8 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
   const downloadAsWord = async () => {
     try {
       setDownloading('word');
-      const toc = extractHeadings(answer);
+      const { toc, content } = extractBlocks(answer);
+      const derivedToc = toc || fallbackExtractHeadings(content);
       // Create document with all content in one section
       const doc = new Document({
         sections: [{
@@ -332,7 +346,7 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
               spacing: { after: 200 },
             }),
             // TOC
-            ...(toc ? [
+            ...(derivedToc ? [
               new Paragraph({
                 children: [
                   new TextRun({
@@ -344,7 +358,7 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
                 ],
                 spacing: { after: 100 },
               }),
-              ...toc.split('\n').map(line => {
+              ...derivedToc.split('\n').map(line => {
                 const trimmedLine = line.trim();
                 if (!trimmedLine) return null;
                 return new Paragraph({
@@ -361,7 +375,7 @@ export default function DownloadOptions({ answer, query, sources }: DownloadOpti
               new Paragraph({ spacing: { after: 200 } }),
             ] : []),
             // Response (parsed markdown)
-            ...parseMarkdownToDocx(answer),
+            ...parseMarkdownToDocx(content || answer),
             // Sources (case-chat style)
             ...(sources && sources.filter((s): s is typeof s & { metadata: { source: string } } => !!s.metadata && !!s.metadata.source).length > 0 ? [
               new Paragraph({

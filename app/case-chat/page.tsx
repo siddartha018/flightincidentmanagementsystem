@@ -18,7 +18,7 @@ interface Message {
 }
 
 export default function CaseChatPage() {
-  const [caseName, setCaseName] = useState('');
+  const [caseId, setCaseId] = useState('');
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -26,18 +26,15 @@ export default function CaseChatPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!caseName || !question) return;
+    if (!caseId || !question) return;
 
     setIsLoading(true);
     setError(null);
 
-    // Add user message
     setMessages(prev => [...prev, { role: 'user', content: question }]);
 
     try {
-      const response = await queryCaseDocuments(question, caseName);
-      
-      // Add assistant message with sources
+      const response = await queryCaseDocuments(question, caseId);
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: response.answer,
@@ -59,11 +56,11 @@ export default function CaseChatPage() {
         </CardHeader>
         <CardContent>
           <div className="mb-4">
-            <label className="block text-sm font-medium mb-2">Case Name</label>
+            <label className="block text-sm font-medium mb-2">Case ID</label>
             <Input
-              value={caseName}
-              onChange={(e) => setCaseName(e.target.value)}
-              placeholder="Enter case name"
+              value={caseId}
+              onChange={(e) => setCaseId(e.target.value)}
+              placeholder="Enter case ID"
               className="w-full"
             />
           </div>
@@ -78,7 +75,6 @@ export default function CaseChatPage() {
                 {message.role === 'user' ? 'You' : 'Assistant'}
               </div>
               <div className="mb-4">{message.content}</div>
-              
               {message.sources && message.sources.length > 0 && (
                 <div className="mt-4">
                   <div className="text-sm font-medium mb-2">Sources:</div>
@@ -121,7 +117,7 @@ export default function CaseChatPage() {
           className="flex-1"
           disabled={isLoading}
         />
-        <Button type="submit" disabled={isLoading || !caseName}>
+        <Button type="submit" disabled={isLoading || !caseId}>
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Mic, Video } from 'lucide-react';
+import { FileText, Mic, Video, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
 import { Sidebar } from '@/app/components/Sidebar';
 
 export default function InvestigationPage() {
@@ -12,6 +11,7 @@ export default function InvestigationPage() {
   const [audioFiles, setAudioFiles] = useState<File[]>([]);
   const [videoFiles, setVideoFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const router = useRouter();
 
   const handleDocumentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -38,75 +38,40 @@ export default function InvestigationPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setStatus('Creating case...');
 
     try {
-      // First, create the case in Supabase
-      const { data: caseData, error: caseError } = await supabase
-        .from('cases')
-        .insert([
-          {
-            name: caseName,
-            description: '',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            documents: []
-          }
-        ])
-        .select()
-        .single();
+      const createRes = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || ''}/api/cases`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: caseName })
+      });
+      if (!createRes.ok) throw new Error('Failed to create case in database');
+      const newCase = await createRes.json();
 
-      if (caseError) {
-        throw new Error('Failed to create case in database');
-      }
-
-      // Then upload the files
+      setStatus('Uploading files to knowledge base...');
       const formData = new FormData();
-      formData.append('caseId', caseData.id);
-      
-      documents.forEach((file) => {
-        formData.append('documents', file);
-      });
-      
-      audioFiles.forEach((file) => {
-        formData.append('audioFiles', file);
-      });
-      
-      videoFiles.forEach((file) => {
-        formData.append('videoFiles', file);
-      });
+      formData.append('caseId', newCase.id);
+      documents.forEach((file) => { formData.append('documents', file); });
+      audioFiles.forEach((file) => { formData.append('audioFiles', file); });
+      videoFiles.forEach((file) => { formData.append('videoFiles', file); });
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/investigation`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || ''}/api/files/upload`, {
         method: 'POST',
         body: formData,
       });
 
       if (!response.ok) {
-        // If file upload fails, delete the case from Supabase
-        await supabase
-          .from('cases')
-          .delete()
-          .eq('id', caseData.id);
         throw new Error('Failed to upload files');
       }
 
-      // Update the case with document paths
-      const { error: updateError } = await supabase
-        .from('cases')
-        .update({
-          documents: [...documents.map(f => f.name), ...audioFiles.map(f => f.name), ...videoFiles.map(f => f.name)],
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', caseData.id);
-
-      if (updateError) {
-        throw new Error('Failed to update case with document information');
-      }
-
-      // Redirect to the case chat page
-      router.push(`/case-chat/${caseData.id}`);
+      setStatus('Processing documents (chunking & indexing)...');
+      setTimeout(() => {
+        router.push(`/case-chat/${newCase.id}`);
+      }, 600);
     } catch (error) {
       console.error('Error creating investigation case:', error);
-      // Handle error appropriately
+      setStatus(error instanceof Error ? error.message : 'An error occurred');
     } finally {
       setIsSubmitting(false);
     }
@@ -118,7 +83,13 @@ export default function InvestigationPage() {
       <div className="flex-1 min-h-screen bg-white dark:bg-[#1A1B1E] p-8">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-8 text-black dark:text-white">Create New Enquiry</h1>
-          
+
+          {status && (
+            <div className="mb-6 p-4 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-800">
+              <p className="text-sm font-medium">{status}</p>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Case Name Input */}
             <div className="space-y-2">
@@ -254,9 +225,9 @@ export default function InvestigationPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-6 py-2 transition-colors duration-200 shadow-md hover:shadow-lg disabled:opacity-50"
               >
-                {isSubmitting ? 'Creating Case...' : 'Create Enquiry'}
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Create'}
               </button>
             </div>
           </form>

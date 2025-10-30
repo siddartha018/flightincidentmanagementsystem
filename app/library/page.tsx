@@ -4,108 +4,23 @@ import { useState } from 'react';
 import { Sidebar } from '../components/Sidebar';
 import { PromptCard } from '../components/PromptCard';
 import { Search, Filter, BookOpen, X } from 'lucide-react';
-
-// Sample prompt data - in a real app this would likely come from an API or database
-const PROMPT_DATA = [
-  {
-    id: '1',
-    title: 'Incident Analysis',
-    description: 'Prompt for analyzing flight incidents and suggesting preventive measures',
-    prompt: 'Analyze the following flight incident and provide a comprehensive breakdown of what happened, potential causes, and recommendations to prevent similar incidents in the future: [INCIDENT DETAILS]',
-    tags: ['Analysis', 'Safety', 'Recommendation']
-  },
-  {
-    id: '2',
-    title: 'Weather Impact Assessment',
-    description: 'Evaluate how weather conditions affected a flight situation',
-    prompt: 'Given the following weather conditions and flight parameters, analyze how the weather impacted the flight and what decisions should have been made differently: Weather: [WEATHER DETAILS], Flight: [FLIGHT DETAILS]',
-    tags: ['Weather', 'Risk Assessment', 'Decision Making']
-  },
-  {
-    id: '3',
-    title: 'Maintenance Report Summary',
-    description: 'Summarize complex maintenance reports into actionable insights',
-    prompt: 'Summarize the following maintenance report, highlighting critical issues, required actions, and potential impact on flight safety: [MAINTENANCE REPORT]',
-    tags: ['Maintenance', 'Summary', 'Safety']
-  },
-  {
-    id: '4',
-    title: 'Crew Communication Analysis',
-    description: 'Analyze crew communication patterns during critical incidents',
-    prompt: 'Review this transcript of cockpit communications during the incident and analyze the effectiveness of communication, identify any miscommunications, and suggest improvements for crew resource management: [TRANSCRIPT]',
-    tags: ['Communication', 'CRM', 'Human Factors']
-  },
-  {
-    id: '5',
-    title: 'Regulatory Compliance Check',
-    description: 'Check if procedures followed regulations and standards',
-    prompt: 'Evaluate whether the actions taken during this flight incident were compliant with relevant regulations and standard operating procedures. Identify any deviations and their potential impact: [INCIDENT DETAILS]',
-    tags: ['Compliance', 'Regulations', 'Procedures']
-  },
-  {
-    id: '6',
-    title: 'Training Scenario Creation',
-    description: 'Create training scenarios based on real incidents',
-    prompt: 'Based on the following incident, create a realistic training scenario for flight simulators that would help crews prepare for similar situations. Include critical decision points and expected learning outcomes: [INCIDENT DETAILS]',
-    tags: ['Training', 'Simulation', 'Education']
-  },
-  {
-    id: '7',
-    title: 'Emergency Response Evaluation',
-    description: 'Assess emergency response procedures and effectiveness',
-    prompt: 'Review the emergency response actions taken during this incident. Evaluate the timeliness, appropriateness, and effectiveness of the response, including coordination with ground services and emergency personnel: [INCIDENT DETAILS]',
-    tags: ['Emergency', 'Response', 'Coordination']
-  },
-  {
-    id: '8',
-    title: 'Technical System Analysis',
-    description: 'Analyze technical system performance and failures',
-    prompt: 'Examine the technical systems involved in this incident. Identify any system failures, malfunctions, or performance issues, and assess their contribution to the incident: [SYSTEM DETAILS]',
-    tags: ['Technical', 'Systems', 'Analysis']
-  },
-  {
-    id: '9',
-    title: 'Passenger Experience Assessment',
-    description: 'Evaluate passenger handling and communication during incidents',
-    prompt: 'Review the passenger handling procedures during this incident. Assess the effectiveness of passenger communication, comfort measures, and assistance provided: [INCIDENT DETAILS]',
-    tags: ['Passenger', 'Service', 'Communication']
-  },
-  {
-    id: '10',
-    title: 'Documentation Review',
-    description: 'Review and analyze incident documentation completeness',
-    prompt: 'Review the documentation related to this incident. Assess the completeness, accuracy, and timeliness of all required reports and records: [DOCUMENTATION]',
-    tags: ['Documentation', 'Records', 'Compliance']
-  },
-  {
-    id: '11',
-    title: 'Risk Management Analysis',
-    description: 'Evaluate risk management practices and decision-making',
-    prompt: 'Analyze the risk management approach taken during this incident. Evaluate the risk assessment process, decision-making criteria, and mitigation strategies implemented: [INCIDENT DETAILS]',
-    tags: ['Risk', 'Management', 'Decision Making']
-  }
-];
+import { PROMPT_DATA } from '@/lib/prompts';
 
 export default function PromptLibrary() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   
-  // Get all unique tags from the prompts
   const allTags = Array.from(new Set(PROMPT_DATA.flatMap(prompt => prompt.tags || [])));
   
-  // Filter prompts based on search query and selected tags
   const filteredPrompts = PROMPT_DATA.filter(prompt => {
     const matchesSearch = prompt.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          prompt.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          prompt.prompt.toLowerCase().includes(searchQuery.toLowerCase());
-    
     const matchesTags = selectedTags.length === 0 || 
                         selectedTags.every(tag => prompt.tags?.includes(tag));
-    
     return matchesSearch && matchesTags;
   });
   
-  // Toggle tag selection
   const toggleTag = (tag: string) => {
     setSelectedTags(prev => 
       prev.includes(tag)
@@ -131,7 +46,6 @@ export default function PromptLibrary() {
           </div>
           
           <div className="flex flex-col gap-6 mb-8">
-            {/* Search bar */}
             <div className="w-full relative group">
               <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none">
                 <Search className="w-5 h-5" />
@@ -153,7 +67,6 @@ export default function PromptLibrary() {
               )}
             </div>
             
-            {/* Tag filter */}
             <div className="w-full bg-[#2C2D30] rounded-xl p-4 border border-[#3A3B3E] shadow-lg">
               <div className="flex items-center gap-2 mb-3">
                 <Filter className="w-4 h-4 text-gray-400" />
@@ -177,7 +90,6 @@ export default function PromptLibrary() {
             </div>
           </div>
           
-          {/* Prompts grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredPrompts.map((prompt) => (
               <PromptCard
@@ -189,15 +101,11 @@ export default function PromptLibrary() {
                 category={prompt.tags?.[0] || "General"}
               />
             ))}
-            
             {filteredPrompts.length === 0 && (
               <div className="col-span-full flex flex-col items-center justify-center py-12 text-gray-400">
                 <p className="text-center">No prompts match your search criteria.</p>
                 <button 
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedTags([]);
-                  }}
+                  onClick={() => { setSearchQuery(''); setSelectedTags([]); }}
                   className="mt-4 px-4 py-2 bg-[#2C2D30] rounded-lg hover:bg-[#3A3B3E] transition-colors"
                 >
                   Clear filters
